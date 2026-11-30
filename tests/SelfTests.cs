@@ -639,12 +639,11 @@ internal static class SelfTests
             {
                 await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-                using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
                 string request = (await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false))!;
                 // An older host omits the version entirely, even on a successful response.
                 string response = version == 0 ? JsonSerializer.Serialize(new { Success = true, Settings = new AppSettings() }) :
                     JsonSerializer.Serialize(new HostResponse(true, new(), ProtocolVersion: version));
-                await writer.WriteLineAsync(response.AsMemory(), timeout.Token).ConfigureAwait(false);
+                await pipe.WriteAsync(Encoding.UTF8.GetBytes(response + "\n"), timeout.Token).ConfigureAwait(false);
                 string? next = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false);
                 return JsonSerializer.Deserialize<HostRequest>(request)!.Command == "hello" && next is null;
             }
