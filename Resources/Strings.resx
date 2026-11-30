@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>ScreenSplit · Custom zones</value></data>
+  <data name="Tagline" xml:space="preserve"><value>A layout for every display.</value></data>
+  <data name="IdentifyDisplays" xml:space="preserve"><value>Identify displays</value></data>
+  <data name="Displays" xml:space="preserve"><value>Displays</value></data>
+  <data name="EnableZoneMaximize" xml:space="preserve"><value>Enable zone maximize</value></data>
+  <data name="StartAtLogin" xml:space="preserve"><value>Start when I sign in</value></data>
+  <data name="BackgroundHint" xml:space="preserve"><value>The editor runs separately.
+Zoning stays active in the tray.</value></data>
+  <data name="SelectDisplay" xml:space="preserve"><value>Select a display</value></data>
+  <data name="EnableDisplay" xml:space="preserve"><value>Use zones on this display</value></data>
+  <data name="PresetsLabel" xml:space="preserve"><value>Preset</value></data>
+  <data name="PresetCustom" xml:space="preserve"><value>Custom layout</value></data>
+  <data name="PresetWhole" xml:space="preserve"><value>Whole display</value></data>
+  <data name="PresetColumns2" xml:space="preserve"><value>Two columns</value></data>
+  <data name="PresetRows2" xml:space="preserve"><value>Two rows</value></data>
+  <data name="PresetWideLeft" xml:space="preserve"><value>Wide left column</value></data>
+  <data name="PresetColumns3" xml:space="preserve"><value>Three columns</value></data>
+  <data name="PresetRows3" xml:space="preserve"><value>Three rows</value></data>
+  <data name="PresetGrid" xml:space="preserve"><value>Four zones</value></data>
+  <data name="PresetHint" xml:space="preserve"><value>Customize any preset</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>{0} zones · Select a zone or drag a divider.</value></data>
+  <data name="SplitColumns" xml:space="preserve"><value>↔  Split left / right</value></data>
+  <data name="SplitRows" xml:space="preserve"><value>↕  Split top / bottom</value></data>
+  <data name="MergeZones" xml:space="preserve"><value>Merge adjacent</value></data>
+  <data name="GapLabel" xml:space="preserve"><value>Zone gap</value></data>
+  <data name="GapValue" xml:space="preserve"><value>{0} px</value></data>
+  <data name="MaximizeHint" xml:space="preserve"><value>Move a window into a zone, then maximize it.</value></data>
+  <data name="SaveApply" xml:space="preserve"><value>Save and apply</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>Ready · Layouts follow each display when you reconnect it.</value></data>
+  <data name="NoDisplays" xml:space="preserve"><value>No displays detected. This list refreshes when one is connected.</value></data>
+  <data name="DisplayLabel" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="PrimaryDisplayLabel" xml:space="preserve"><value>Display {0} · Primary</value></data>
+  <data name="MonitorSummary" xml:space="preserve"><value>{0} × {1} · {2}</value></data>
+  <data name="OrientationPortrait" xml:space="preserve"><value>Portrait</value></data>
+  <data name="OrientationLandscape" xml:space="preserve"><value>Landscape</value></data>
+  <data name="DisplayDetail" xml:space="preserve"><value>{0} · Usable {1} × {2}</value></data>
+  <data name="ZoneTooltip" xml:space="preserve"><value>Zone {0} · {1} × {2}</value></data>
+  <data name="DividerTooltip" xml:space="preserve"><value>Drag to resize: {0:P0} / {1:P0}</value></data>
+  <data name="StatusDirty" xml:space="preserve"><value>Unsaved changes · Save and apply updates all edited displays.</value></data>
+  <data name="StatusSavedStillDirty" xml:space="preserve"><value>Previous layout saved · Your latest edits are still unsaved.</value></data>
+  <data name="StatusSavedApplied" xml:space="preserve"><value>Saved and applied · Move a window into a zone, then maximize it.</value></data>
+  <data name="StatusSavedPaused" xml:space="preserve"><value>Layout saved · Zone maximize is currently paused.</value></data>
+  <data name="StatusEnabled" xml:space="preserve"><value>Zone maximize is enabled.</value></data>
+  <data name="StatusPaused" xml:space="preserve"><value>Paused · Windows uses full-display maximize.</value></data>
+  <data name="ErrorSettingsTitle" xml:space="preserve"><value>Unable to save settings</value></data>
+  <data name="IdentifyText" xml:space="preserve"><value>{0}
+{1}</value></data>
+  <data name="ConfirmDiscard" xml:space="preserve"><value>You have unsaved layout changes. Close and discard them?</value></data>
+  <data name="TrayOpenSettings" xml:space="preserve"><value>Open layout settings</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Exit ScreenSplit</value></data>
+  <data name="TrayPause" xml:space="preserve"><value>Pause zone maximize</value></data>
+  <data name="TrayEnable" xml:space="preserve"><value>Enable zone maximize</value></data>
+  <data name="TrayRunning" xml:space="preserve"><value>ScreenSplit · Running</value></data>
+  <data name="TrayPaused" xml:space="preserve"><value>ScreenSplit · Paused</value></data>
+  <data name="ErrorUnsupportedCommand" xml:space="preserve"><value>Unsupported settings request.</value></data>
+  <data name="ErrorDisconnected" xml:space="preserve"><value>The background connection was lost. Please reopen settings.</value></data>
+  <data name="ErrorHostVersion" xml:space="preserve"><value>Another incompatible version of ScreenSplit is running. Exit ScreenSplit from the system tray, then reopen this version.</value></data>
+  <data name="ErrorRequestTooLarge" xml:space="preserve"><value>The settings request is too large.</value></data>
+  <data name="ErrorRequestEmpty" xml:space="preserve"><value>The settings request is empty.</value></data>
+  <data name="ErrorIpcFatal" xml:space="preserve"><value>Background communication cannot continue.</value></data>
+  <data name="ErrorInvalidStructure" xml:space="preserve"><value>The layout structure is invalid.</value></data>
+  <data name="ErrorInvalidRatio" xml:space="preserve"><value>The split ratio or structure is invalid.</value></data>
+  <data name="ErrorInvalidMonitors" xml:space="preserve"><value>The display configuration is invalid.</value></data>
+  <data name="ErrorInvalidLayout" xml:space="preserve"><value>The zone configuration is invalid.</value></data>
+  <data name="ErrorInvalidZones" xml:space="preserve"><value>The zone count or identifiers are invalid.</value></data>
+  <data name="ErrorEmptyConfig" xml:space="preserve"><value>The configuration is empty.</value></data>
+  <data name="ConfigRecovered" xml:space="preserve"><value>Unable to read the configuration. A backup was kept at:
+{0}
+{1}</value></data>
+  <data name="StartupError" xml:space="preserve"><value>Unable to open ScreenSplit:
+{0}</value></data>
+  <data name="ErrorWindowHook" xml:space="preserve"><value>Unable to monitor window state.</value></data>
+  <data name="NoticeAccessDenied" xml:space="preserve"><value>Some windows could not be resized. Run ScreenSplit at the same privilege level as the target application.</value></data>
+  <data name="NoticeMinimumSize" xml:space="preserve"><value>An application enforces a larger minimum window size. Try enlarging the zone.</value></data>
+  <data name="ErrorUnsupportedLanguage" xml:space="preserve"><value>The selected language is not supported.</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageSystem" xml:space="preserve"><value>Follow system</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="LanguageChinese" xml:space="preserve"><value>Chinese (Simplified)</value></data>
+  <data name="StatusLanguageChanged" xml:space="preserve"><value>Language saved. Layout changes still need Save and apply.</value></data>
+</root>

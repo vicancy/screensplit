@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="ScreenSplit">
+  <defs><linearGradient id="base" x1="0" y1="0" x2="0.6" y2="1">
+    <stop stop-color="#283E7A"/><stop offset="1" stop-color="#121B3A"/>
+  </linearGradient></defs>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#base)"/>
+  <rect x="44" y="44" width="72" height="168" rx="14" fill="#E9F0FF"/>
+  <rect x="132" y="44" width="80" height="76" rx="14" fill="#63E1D5"/>
+  <rect x="132" y="136" width="80" height="76" rx="14" fill="#8CA8FF"/>
+</svg>

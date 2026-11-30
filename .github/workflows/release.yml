@@ -1,0 +1,52 @@
+name: Publish Windows release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read version from release tag
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
+            throw 'Use a release tag such as v0.3.3 or v0.3.3-beta.1.'
+          }
+          "RELEASE_VERSION=$($Matches.version)" >> $env:GITHUB_ENV
+      - name: Build app and tests
+        run: dotnet build tests/ScreenSplit.Tests.csproj -c Release --nologo -warnaserror "-p:Version=$env:RELEASE_VERSION"
+      - name: Run core checks
+        run: |
+          $check = Start-Process -FilePath './tests/bin/Release/net10.0-windows/ScreenSplit.Tests.exe' -ArgumentList '--core' -WindowStyle Hidden -PassThru -Wait
+          Get-Content './tests/bin/Release/net10.0-windows/self-test.log'
+          exit $check.ExitCode
+      - name: Publish portable app
+        run: >-
+          dotnet publish ScreenSplit.csproj -c Release -r win-x64 --self-contained true --nologo
+          "-p:Version=$env:RELEASE_VERSION"
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/release/ScreenSplit
+      - name: Package app and licenses
+        run: |
+          Copy-Item -LiteralPath LICENSE -Destination artifacts/release/ScreenSplit/LICENSE
+          Compress-Archive -Path artifacts/release/ScreenSplit/* -DestinationPath artifacts/release/ScreenSplit-win-x64.zip -Force
+      - name: Upload release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$env:RELEASE_TAG" artifacts/release/ScreenSplit-win-x64.zip --repo "$env:GITHUB_REPOSITORY" --clobber

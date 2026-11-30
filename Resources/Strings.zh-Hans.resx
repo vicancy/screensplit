@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>ScreenSplit · 自定义分屏</value></data>
+  <data name="Tagline" xml:space="preserve"><value>每个屏幕，都有自己的布局。</value></data>
+  <data name="IdentifyDisplays" xml:space="preserve"><value>识别显示器</value></data>
+  <data name="Displays" xml:space="preserve"><value>显示器</value></data>
+  <data name="EnableZoneMaximize" xml:space="preserve"><value>启用分区最大化</value></data>
+  <data name="StartAtLogin" xml:space="preserve"><value>登录 Windows 后启动</value></data>
+  <data name="BackgroundHint" xml:space="preserve"><value>设置界面与后台独立运行。
+关闭界面后，托盘仍可管理分屏。</value></data>
+  <data name="SelectDisplay" xml:space="preserve"><value>选择显示器</value></data>
+  <data name="EnableDisplay" xml:space="preserve"><value>对此屏幕启用</value></data>
+  <data name="PresetsLabel" xml:space="preserve"><value>快捷布局</value></data>
+  <data name="PresetCustom" xml:space="preserve"><value>自定义布局</value></data>
+  <data name="PresetWhole" xml:space="preserve"><value>整屏</value></data>
+  <data name="PresetColumns2" xml:space="preserve"><value>左右两栏</value></data>
+  <data name="PresetRows2" xml:space="preserve"><value>上下两栏</value></data>
+  <data name="PresetWideLeft" xml:space="preserve"><value>左宽右窄</value></data>
+  <data name="PresetColumns3" xml:space="preserve"><value>三列</value></data>
+  <data name="PresetRows3" xml:space="preserve"><value>三行</value></data>
+  <data name="PresetGrid" xml:space="preserve"><value>四宫格</value></data>
+  <data name="PresetHint" xml:space="preserve"><value>选择后可继续编辑</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>{0} 个分区 · 点击选择；拖动分界线调整比例。</value></data>
+  <data name="SplitColumns" xml:space="preserve"><value>↔  左右分割</value></data>
+  <data name="SplitRows" xml:space="preserve"><value>↕  上下分割</value></data>
+  <data name="MergeZones" xml:space="preserve"><value>合并相邻分区</value></data>
+  <data name="GapLabel" xml:space="preserve"><value>分区间距</value></data>
+  <data name="GapValue" xml:space="preserve"><value>{0} px</value></data>
+  <data name="MaximizeHint" xml:space="preserve"><value>拖动窗口到目标分区，再点击窗口的最大化按钮。</value></data>
+  <data name="SaveApply" xml:space="preserve"><value>保存并应用</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>就绪 · 布局以显示器身份保存，重新连接后自动匹配。</value></data>
+  <data name="NoDisplays" xml:space="preserve"><value>尚未检测到显示器。连接后将自动刷新。</value></data>
+  <data name="DisplayLabel" xml:space="preserve"><value>显示器 {0}</value></data>
+  <data name="PrimaryDisplayLabel" xml:space="preserve"><value>显示器 {0} · 主屏</value></data>
+  <data name="MonitorSummary" xml:space="preserve"><value>{0} × {1} · {2}</value></data>
+  <data name="OrientationPortrait" xml:space="preserve"><value>竖屏</value></data>
+  <data name="OrientationLandscape" xml:space="preserve"><value>横屏</value></data>
+  <data name="DisplayDetail" xml:space="preserve"><value>{0} · 可用区域 {1} × {2}</value></data>
+  <data name="ZoneTooltip" xml:space="preserve"><value>分区 {0} · {1} × {2}</value></data>
+  <data name="DividerTooltip" xml:space="preserve"><value>拖动调整比例：{0:P0} / {1:P0}</value></data>
+  <data name="StatusDirty" xml:space="preserve"><value>有未应用的修改 · 点击“保存并应用”保存所有屏幕的布局。</value></data>
+  <data name="StatusSavedStillDirty" xml:space="preserve"><value>已保存刚才的布局 · 随后所做的修改尚未保存。</value></data>
+  <data name="StatusSavedApplied" xml:space="preserve"><value>已保存并应用 · 把窗口拖到目标分区，再最大化。</value></data>
+  <data name="StatusSavedPaused" xml:space="preserve"><value>布局已保存 · 分区最大化目前已暂停。</value></data>
+  <data name="StatusEnabled" xml:space="preserve"><value>分区最大化已启用。</value></data>
+  <data name="StatusPaused" xml:space="preserve"><value>已暂停 · 窗口使用 Windows 默认最大化。</value></data>
+  <data name="ErrorSettingsTitle" xml:space="preserve"><value>无法保存设置</value></data>
+  <data name="IdentifyText" xml:space="preserve"><value>{0}
+{1}</value></data>
+  <data name="ConfirmDiscard" xml:space="preserve"><value>布局尚未保存。关闭并放弃修改？</value></data>
+  <data name="TrayOpenSettings" xml:space="preserve"><value>打开布局设置</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>退出 ScreenSplit</value></data>
+  <data name="TrayPause" xml:space="preserve"><value>暂停分区最大化</value></data>
+  <data name="TrayEnable" xml:space="preserve"><value>启用分区最大化</value></data>
+  <data name="TrayRunning" xml:space="preserve"><value>ScreenSplit · 正在运行</value></data>
+  <data name="TrayPaused" xml:space="preserve"><value>ScreenSplit · 已暂停</value></data>
+  <data name="ErrorUnsupportedCommand" xml:space="preserve"><value>不支持的设置请求。</value></data>
+  <data name="ErrorDisconnected" xml:space="preserve"><value>后台连接已断开，请重新打开设置。</value></data>
+  <data name="ErrorHostVersion" xml:space="preserve"><value>正在运行的 ScreenSplit 版本与此版本不兼容。请从系统托盘退出 ScreenSplit，然后重新打开此版本。</value></data>
+  <data name="ErrorRequestTooLarge" xml:space="preserve"><value>设置请求过大。</value></data>
+  <data name="ErrorRequestEmpty" xml:space="preserve"><value>设置请求为空。</value></data>
+  <data name="ErrorIpcFatal" xml:space="preserve"><value>后台通信无法继续。</value></data>
+  <data name="ErrorInvalidStructure" xml:space="preserve"><value>布局结构无效。</value></data>
+  <data name="ErrorInvalidRatio" xml:space="preserve"><value>分区比例或结构无效。</value></data>
+  <data name="ErrorInvalidMonitors" xml:space="preserve"><value>显示器配置无效。</value></data>
+  <data name="ErrorInvalidLayout" xml:space="preserve"><value>分区配置无效。</value></data>
+  <data name="ErrorInvalidZones" xml:space="preserve"><value>分区数量或标识无效。</value></data>
+  <data name="ErrorEmptyConfig" xml:space="preserve"><value>配置为空。</value></data>
+  <data name="ConfigRecovered" xml:space="preserve"><value>原配置无法读取，已保留备份：
+{0}
+{1}</value></data>
+  <data name="StartupError" xml:space="preserve"><value>ScreenSplit 无法打开：
+{0}</value></data>
+  <data name="ErrorWindowHook" xml:space="preserve"><value>无法监听窗口状态。</value></data>
+  <data name="NoticeAccessDenied" xml:space="preserve"><value>部分窗口无法调整。若目标程序以管理员身份运行，请以相同权限运行 ScreenSplit。</value></data>
+  <data name="NoticeMinimumSize" xml:space="preserve"><value>某个应用限制了最小窗口大小，请尝试把分区调大。</value></data>
+  <data name="ErrorUnsupportedLanguage" xml:space="preserve"><value>不支持所选语言。</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>语言</value></data>
+  <data name="LanguageSystem" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>英语</value></data>
+  <data name="LanguageChinese" xml:space="preserve"><value>简体中文</value></data>
+  <data name="StatusLanguageChanged" xml:space="preserve"><value>语言已保存。布局修改仍需点击“保存并应用”。</value></data>
+</root>

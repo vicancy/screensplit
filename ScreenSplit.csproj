@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>ScreenSplit.Program</StartupObject>
+    <AssemblyName>ScreenSplit</AssemblyName>
+    <Version>0.3.3</Version>
+    <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationIcon>Assets/ScreenSplit.ico</ApplicationIcon>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScreenSplit.Tests" />
+    <Resource Include="Assets/ScreenSplit.ico" />
+    <Resource Include="Assets/ScreenSplit.png" />
+    <EmbeddedResource Include="Assets/ScreenSplit.ico" />
+  </ItemGroup>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_BundledRuntime Include="@(ResolvedRuntimePack)"
+        Condition="'%(ResolvedRuntimePack.Identity)' == 'Microsoft.NETCore.App.Runtime.$(RuntimeIdentifier)' Or '%(ResolvedRuntimePack.Identity)' == 'Microsoft.WindowsDesktop.App.Runtime.$(RuntimeIdentifier)'" />
+      <_RuntimeNotice Include="%(_BundledRuntime.PackageDirectory)/LICENSE*;%(_BundledRuntime.PackageDirectory)/*NOTICES*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_RuntimeNotice)" DestinationFolder="$(PublishDir)licenses" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

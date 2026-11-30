@@ -1,0 +1,132 @@
+<Window x:Class="ScreenSplit.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:ScreenSplit"
+        Title="{loc:Loc WindowTitle}" Icon="Assets/ScreenSplit.ico" Width="1100" Height="790" MinWidth="880" MinHeight="720"
+        WindowStartupLocation="CenterScreen" Background="#F4F6FB" FontFamily="Segoe UI, Microsoft YaHei UI"
+        Foreground="#202A42" FontSize="14">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="14,9"/><Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#D7DDE9"/>
+            <Setter Property="Foreground" Value="#25324E"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Opacity" Value="0.78"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value="0.4"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+    </Window.Resources>
+    <Grid Margin="28">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,24">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="Assets/ScreenSplit.png" Width="40" Height="40" Margin="0,0,10,0"/>
+                    <TextBlock Text="ScreenSplit" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Text="{loc:Loc Tagline}" Foreground="#6C7790" Margin="0,5,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Margin="0,0,18,0">
+                    <TextBlock Text="{loc:Loc LanguageLabel}" FontSize="12" Foreground="#6C7790" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="LanguagePicker" Width="175" Padding="8,5" SelectedValuePath="Tag" SelectionChanged="LanguagePicker_SelectionChanged">
+                        <ComboBoxItem Tag="system" Content="{loc:Loc LanguageSystem}"/>
+                        <ComboBoxItem Tag="en" Content="{loc:Loc LanguageEnglish}"/>
+                        <ComboBoxItem Tag="zh-Hans" Content="{loc:Loc LanguageChinese}"/>
+                    </ComboBox>
+                </StackPanel>
+                <Button VerticalAlignment="Center" Content="{loc:Loc IdentifyDisplays}" Click="Identify_Click" Margin="0"/>
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="235"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Background="White" CornerRadius="12" BorderBrush="#E3E7F0" BorderThickness="1" Padding="18">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{loc:Loc Displays}" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,14"/>
+                        <ListBox x:Name="MonitorList" BorderThickness="0" Background="Transparent" SelectionChanged="MonitorList_SelectionChanged"
+                                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,8"/>
+                                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Item" CornerRadius="8" Padding="12" Background="#F4F6FB" BorderBrush="Transparent" BorderThickness="1">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Item" Property="Background" Value="#EAF0FF"/>
+                                        <Setter TargetName="Item" Property="BorderBrush" Value="#6C8EF5"/>
+                                    </Trigger></ControlTemplate.Triggers>
+                                </ControlTemplate></Setter.Value></Setter>
+                            </Style></ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate><DataTemplate><StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#6C7790" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
+                        <Separator Background="#E3E7F0" Margin="0,0,0,18"/>
+                        <CheckBox x:Name="MasterEnabled" Content="{loc:Loc EnableZoneMaximize}" Checked="MasterChanged" Unchecked="MasterChanged"/>
+                        <CheckBox x:Name="StartOnLogin" Content="{loc:Loc StartAtLogin}" Margin="0,14,0,0" Checked="StartupChanged" Unchecked="StartupChanged"/>
+                        <TextBlock Text="{loc:Loc BackgroundHint}" TextWrapping="Wrap" FontSize="12" Foreground="#7C869B" Margin="0,20,0,0" LineHeight="20"/>
+                    </StackPanel>
+                    <Border/>
+                </DockPanel>
+            </Border>
+            <Border Grid.Column="2" Background="White" CornerRadius="12" BorderBrush="#E3E7F0" BorderThickness="1" Padding="24">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="ScreenTitle" Text="{loc:Loc SelectDisplay}" FontSize="21" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ScreenDetail" Foreground="#6C7790" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <CheckBox Grid.Column="1" Margin="16,0,0,0" x:Name="ScreenEnabled" Content="{loc:Loc EnableDisplay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  Checked="ScreenOptionChanged" Unchecked="ScreenOptionChanged"/>
+                    </Grid>
+                    <DockPanel Grid.Row="1" Margin="0,22,0,14">
+                        <TextBlock Text="{loc:Loc PresetsLabel}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <ComboBox x:Name="Presets" Width="165" HorizontalAlignment="Left" Padding="8,5" IsEditable="True" IsReadOnly="True" Text="{loc:Loc PresetCustom}" SelectedValuePath="Tag" SelectionChanged="Presets_SelectionChanged">
+                            <ComboBoxItem Tag="{x:Static loc:LayoutPreset.Whole}" Content="{loc:Loc PresetWhole}"/><ComboBoxItem Tag="{x:Static loc:LayoutPreset.TwoColumns}" Content="{loc:Loc PresetColumns2}"/><ComboBoxItem Tag="{x:Static loc:LayoutPreset.TwoRows}" Content="{loc:Loc PresetRows2}"/>
+                            <ComboBoxItem Tag="{x:Static loc:LayoutPreset.WideLeft}" Content="{loc:Loc PresetWideLeft}"/><ComboBoxItem Tag="{x:Static loc:LayoutPreset.ThreeColumns}" Content="{loc:Loc PresetColumns3}"/><ComboBoxItem Tag="{x:Static loc:LayoutPreset.ThreeRows}" Content="{loc:Loc PresetRows3}"/>
+                            <ComboBoxItem Tag="{x:Static loc:LayoutPreset.Grid}" Content="{loc:Loc PresetGrid}"/>
+                        </ComboBox>
+                        <TextBlock TextWrapping="Wrap" Text="{loc:Loc PresetHint}" Foreground="#8A94A8" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                    </DockPanel>
+                    <Border Grid.Row="2" Background="#F5F7FC" CornerRadius="9" MinHeight="170" ClipToBounds="True">
+                        <Canvas x:Name="Preview" Margin="18" SizeChanged="Preview_SizeChanged" MouseMove="Preview_MouseMove" MouseLeftButtonUp="Preview_MouseLeftButtonUp"/>
+                    </Border>
+                    <StackPanel Grid.Row="3" Margin="0,13,0,0">
+                        <TextBlock x:Name="SelectionHint" Text="" FontSize="12" Foreground="#6C7790"/>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button x:Name="SplitVertical" Content="{loc:Loc SplitColumns}" Click="SplitVertical_Click"/>
+                            <Button x:Name="SplitHorizontal" Content="{loc:Loc SplitRows}" Click="SplitHorizontal_Click"/>
+                            <Button x:Name="Merge" Content="{loc:Loc MergeZones}" Click="Merge_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <DockPanel Grid.Row="4" Margin="0,18,0,0">
+                        <TextBlock Text="{loc:Loc GapLabel}" VerticalAlignment="Center"/>
+                        <Slider x:Name="GapSlider" Minimum="0" Maximum="48" TickFrequency="2" IsSnapToTickEnabled="True" Width="130" Margin="12,0" VerticalAlignment="Center" ValueChanged="GapChanged"/>
+                        <TextBlock x:Name="GapLabel" Text="0 px" VerticalAlignment="Center" FontSize="12" Foreground="#6C7790"/>
+                    </DockPanel>
+                    <Grid Grid.Row="5" Margin="0,20,0,0">
+                        <TextBlock Text="{loc:Loc MaximizeHint}" TextWrapping="Wrap" FontSize="12" Foreground="#6C7790" VerticalAlignment="Center" Margin="0,0,185,0"/>
+                        <Button x:Name="SaveButton" Content="{loc:Loc SaveApply}" Background="#3967E8" Foreground="White" BorderBrush="#3967E8" HorizontalAlignment="Right" Margin="0" Click="Save_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <TextBlock Grid.Row="2" x:Name="Status" Text="{loc:Loc StatusReady}" Foreground="#6C7790" FontSize="12" Margin="0,16,0,0" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

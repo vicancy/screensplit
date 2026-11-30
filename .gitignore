@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.log
+*.dmp
+settings.json*
+.env
+.env.*
+*.pfx
+*.p12

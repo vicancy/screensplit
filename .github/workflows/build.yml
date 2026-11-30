@@ -1,0 +1,28 @@
+name: Build and core checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build app and tests
+        run: dotnet build tests/ScreenSplit.Tests.csproj -c Release --nologo -warnaserror
+      - name: Keep application source and documentation in English
+        shell: pwsh
+        run: |
+          $files = git ls-files -- '*.cs' '*.xaml' '*.md' '*.ps1' '*.yml' '*.csproj'
+          $matches = Select-String -LiteralPath $files -Pattern '[\u3400-\u9fff]'
+          if ($matches) { $matches; exit 1 }
+      - name: Check layouts, persistence and local IPC
+        shell: pwsh
+        run: |
+          $check = Start-Process -FilePath './tests/bin/Release/net10.0-windows/ScreenSplit.Tests.exe' -ArgumentList '--core' -WindowStyle Hidden -PassThru -Wait
+          Get-Content './tests/bin/Release/net10.0-windows/self-test.log'
+          exit $check.ExitCode
