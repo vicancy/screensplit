@@ -10,24 +10,25 @@ Use columns on a wide display, stacked zones on a portrait monitor, or create yo
 
 **Windows 10/11, 64-bit · Early preview**
 
-## Get started
+## Quick install
 
-Download `ScreenSplit-win-x64.zip` from this repository's **Releases** page and extract it. The portable package includes .NET, so no separate runtime installation is needed.
-
-If you have Node.js 22 or newer (x64) and Git, you can install directly from GitHub instead:
+With Node.js 22 or newer (x64) and Git installed, run these commands in a terminal:
 
 ```powershell
 npm install -g --install-links github:vicancy/screensplit
 screensplit
 ```
 
-npm downloads and sets up the app for you. Allow npm install scripts to run, then use `screensplit` from any terminal to open it.
+npm handles the download and extraction for you. The `screensplit` command opens the app and works from any terminal. Keep npm install scripts enabled. No separate .NET installation is needed.
 
-1. Open `ScreenSplit.exe` from the extracted folder, or run `screensplit` if you installed with npm. Keep the extracted files together if using the ZIP download.
-2. Select the display you want to set up. Use **Identify displays** if you are unsure which one to choose.
-3. Choose a preset. To customize it, select a zone and split it left/right or top/bottom. Drag the dividers to resize zones and adjust **Zone gap** for spacing.
-4. Click **Save and apply**.
-5. Move a window into the zone you want, then maximize it.
+For a portable download, get `ScreenSplit-win-x64.zip` from [Releases](https://github.com/vicancy/screensplit/releases), extract it, and open `ScreenSplit.exe`. Keep the extracted files together. This package also includes .NET.
+
+## Set up your layout
+
+1. Select the display you want to set up. Use **Identify displays** if you are unsure which one to choose.
+2. Choose a preset. To customize it, select a zone and split it left/right or top/bottom. Drag the dividers to resize zones and adjust **Zone gap** for spacing.
+3. Click **Save and apply**.
+4. Move a window into the zone you want, then maximize it.
 
 Each display starts as one whole-screen zone. Choose a split layout to start using smaller zones. If a window overlaps several zones, it maximizes into the one it overlaps most.
 
