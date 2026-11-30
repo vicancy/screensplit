@@ -62,7 +62,7 @@ jobs:
       - name: Verify installation from GitHub
         run: |
           $prefix = Join-Path $env:RUNNER_TEMP 'screensplit-npm'
-          npm install --global --prefix "$prefix" "github:vicancy/screensplit#$env:RELEASE_TAG"
+          npm install --global --install-links --prefix "$prefix" "github:vicancy/screensplit#$env:RELEASE_TAG"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & (Join-Path $prefix 'screensplit.cmd') --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

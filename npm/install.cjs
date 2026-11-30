@@ -37,7 +37,7 @@ async function install() {
     }
 
     execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
-      "$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath $env:SCREENSPLIT_ARCHIVE -DestinationPath $env:SCREENSPLIT_DESTINATION -Force"
+      "$ErrorActionPreference = 'Stop'; Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Archive') -Force; Expand-Archive -LiteralPath $env:SCREENSPLIT_ARCHIVE -DestinationPath $env:SCREENSPLIT_DESTINATION -Force"
     ], {
       env: { ...process.env, SCREENSPLIT_ARCHIVE: archive, SCREENSPLIT_DESTINATION: destination },
       windowsHide: true,

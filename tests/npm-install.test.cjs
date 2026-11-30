@@ -2,13 +2,14 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { existsSync } = require('node:fs');
-const { mkdtemp, mkdir, readFile, writeFile, rm } = require('node:fs/promises');
+const { mkdtemp, mkdir, readFile, writeFile, copyFile, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const { name, version } = require('../package.json');
-let workspace, tarball, environment;
+let workspace, tarball, gitSource, environment;
 
 function npm(args, env = environment) {
   return spawnSync(process.execPath, [process.env.npm_execpath, ...args, '--no-audit', '--no-fund'], {
@@ -54,6 +55,18 @@ before(async () => {
   assert.deepEqual(packed.files.map(file => file.path).sort(),
     ['LICENSE', 'README.md', 'npm/cli.cjs', 'npm/install.cjs', 'package.json']);
   tarball = path.join(workspace, packed.filename);
+  const repository = path.join(workspace, 'git repository');
+  await mkdir(repository);
+  for (const file of packed.files) {
+    const destination = path.join(repository, file.path);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await copyFile(path.join(root, file.path), destination);
+  }
+  for (const args of [
+    ['init', '--quiet'], ['add', '.'],
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Test package']
+  ]) succeeded(spawnSync('git', args, { cwd: repository, encoding: 'utf8', windowsHide: true }));
+  gitSource = `git+${pathToFileURL(repository).href}`;
 });
 
 after(async () => {
@@ -63,9 +76,11 @@ after(async () => {
   }
 });
 
-test('npm installs, lists, and uninstalls the verified app with a global command', async () => {
+test('npm installs and reinstalls from Git, lists the app, and removes its global command', async () => {
   const prefix = path.join(workspace, 'installed apps');
-  succeeded(npm(['install', '--global', '--prefix', prefix, '--offline', tarball]));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    succeeded(npm(['install', '--global', '--install-links', '--prefix', prefix, '--offline', gitSource]));
+  }
   const app = path.join(prefix, 'node_modules', '@vicancy', 'screensplit');
   assert.equal(await readFile(path.join(app, 'npm/app/ScreenSplit.exe'), 'utf8'), 'test application');
   assert.equal(await readFile(path.join(app, 'npm/app/LICENSE'), 'utf8'), 'test license');

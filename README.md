@@ -17,7 +17,7 @@ Download `ScreenSplit-win-x64.zip` from this repository's **Releases** page and 
 If you have Node.js 22 or newer (x64) and Git, you can install directly from GitHub instead:
 
 ```powershell
-npm install -g github:vicancy/screensplit
+npm install -g --install-links github:vicancy/screensplit
 screensplit
 ```
 
@@ -63,7 +63,7 @@ Preview builds are unsigned, so Windows may show a security warning when opening
 
 Exit ScreenSplit from the system tray before replacing the application files, then open the new version. Your settings are stored separately and will be kept.
 
-For an npm installation, exit ScreenSplit and rerun `npm install -g github:vicancy/screensplit` to update. Use `npm list -g --depth=0` to see installed packages. To remove it, turn off **Start when I sign in**, exit the app, and run `npm uninstall -g @vicancy/screensplit`.
+For an npm installation, exit ScreenSplit and rerun `npm install -g --install-links github:vicancy/screensplit` to update. Use `npm list -g --depth=0` to see installed packages. To remove it, turn off **Start when I sign in**, exit the app, and run `npm uninstall -g @vicancy/screensplit`.
 
 If you move the application folder and use **Start when I sign in**, turn that option off and back on from the new location.
 
