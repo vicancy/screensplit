@@ -1,0 +1,23 @@
+{
+  "name": "@vicancy/screensplit",
+  "version": "0.3.3",
+  "description": "Custom maximize zones for every display on Windows.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vicancy/screensplit.git"
+  },
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "screensplit": "npm/cli.cjs"
+  },
+  "files": ["npm/*.cjs"],
+  "scripts": {
+    "postinstall": "node npm/install.cjs",
+    "test": "node --test tests/npm-install.test.cjs"
+  }
+}

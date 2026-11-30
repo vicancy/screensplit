@@ -22,12 +22,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Read version from release tag
         run: |
           if ($env:RELEASE_TAG -notmatch '^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
             throw 'Use a release tag such as v0.3.3 or v0.3.3-beta.1.'
           }
           "RELEASE_VERSION=$($Matches.version)" >> $env:GITHUB_ENV
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          if ($package.version -ne $Matches.version) {
+            throw 'The release tag must match the version in package.json.'
+          }
+      - name: Check npm installation and removal
+        run: npm test
       - name: Build app and tests
         run: dotnet build tests/ScreenSplit.Tests.csproj -c Release --nologo -warnaserror "-p:Version=$env:RELEASE_VERSION"
       - name: Run core checks
@@ -50,3 +59,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$env:RELEASE_TAG" artifacts/release/ScreenSplit-win-x64.zip --repo "$env:GITHUB_REPOSITORY" --clobber
+      - name: Verify installation from GitHub
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'screensplit-npm'
+          npm install --global --prefix "$prefix" "github:vicancy/screensplit#$env:RELEASE_TAG"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $prefix 'screensplit.cmd') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Join-Path $prefix 'node_modules/@vicancy/screensplit/npm/app/ScreenSplit.exe'
+          $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion.Split('+')[0]
+          if ($version -ne $env:RELEASE_VERSION) { throw 'The installed app version does not match the release.' }
+          npm uninstall --global --prefix "$prefix" '@vicancy/screensplit'

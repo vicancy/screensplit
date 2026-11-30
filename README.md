@@ -14,7 +14,16 @@ Use columns on a wide display, stacked zones on a portrait monitor, or create yo
 
 Download `ScreenSplit-win-x64.zip` from this repository's **Releases** page and extract it. The portable package includes .NET, so no separate runtime installation is needed.
 
-1. Keep `ScreenSplit.exe` and its accompanying files together in a folder, then open `ScreenSplit.exe`.
+If you have Node.js 22 or newer (x64) and Git, you can install directly from GitHub instead:
+
+```powershell
+npm install -g github:vicancy/screensplit
+screensplit
+```
+
+npm downloads and sets up the app for you. Allow npm install scripts to run, then use `screensplit` from any terminal to open it.
+
+1. Open `ScreenSplit.exe` from the extracted folder, or run `screensplit` if you installed with npm. Keep the extracted files together if using the ZIP download.
 2. Select the display you want to set up. Use **Identify displays** if you are unsure which one to choose.
 3. Choose a preset. To customize it, select a zone and split it left/right or top/bottom. Drag the dividers to resize zones and adjust **Zone gap** for spacing.
 4. Click **Save and apply**.
@@ -54,11 +63,13 @@ Preview builds are unsigned, so Windows may show a security warning when opening
 
 Exit ScreenSplit from the system tray before replacing the application files, then open the new version. Your settings are stored separately and will be kept.
 
+For an npm installation, exit ScreenSplit and rerun `npm install -g github:vicancy/screensplit` to update. Use `npm list -g --depth=0` to see installed packages. To remove it, turn off **Start when I sign in**, exit the app, and run `npm uninstall -g @vicancy/screensplit`.
+
 If you move the application folder and use **Start when I sign in**, turn that option off and back on from the new location.
 
 ## Privacy
 
-ScreenSplit works locally. It has no telemetry or network access, and does not capture your screen or read window contents.
+ScreenSplit works locally. The app has no telemetry or network access, and does not capture your screen or read window contents. The npm installer connects to GitHub to download and verify the app.
 
 Settings and diagnostic logs are stored in `%LOCALAPPDATA%\ScreenSplit`. They may contain monitor identifiers and local file paths, so review them before sharing.
 

@@ -10,3 +10,5 @@ settings.json*
 .env.*
 *.pfx
 *.p12
+node_modules/
+npm/app/
