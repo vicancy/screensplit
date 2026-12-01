@@ -42,6 +42,7 @@ You can switch displays or orientations while editing without losing your drafts
 
 ## Everyday controls
 
+- **Make a browser page fullscreen:** press **F11** to fill the whole display, then press **F11** again to exit fullscreen. This uses the browser's fullscreen mode instead of zone maximize.
 - **Keep it running:** closing the settings window leaves ScreenSplit active in the system tray.
 - **Pause or exit:** right-click the tray icon to pause zoning, reopen settings, or exit ScreenSplit. Pausing or exiting returns managed windows to normal full-display maximize.
 - **Choose which displays use zones:** turn off **Use zones on this display** for the selected display and orientation, then save.
@@ -50,7 +51,7 @@ You can switch displays or orientations while editing without losing your drafts
 
 ## Compatibility and troubleshooting
 
-ScreenSplit works with resizable desktop windows that use the normal Windows maximize button. F11 fullscreen, fullscreen games, and custom fullscreen modes are not supported.
+ScreenSplit works with resizable desktop windows that use the normal Windows maximize button. Fullscreen modes, including browser F11, fullscreen games, and custom fullscreen modes, are not supported for zoning.
 
 - **A window will not fit a zone:** some apps have a minimum window size. Try a larger zone.
 - **A window briefly fills the whole screen:** some apps show their normal maximize size before ScreenSplit adjusts it.

@@ -112,11 +112,16 @@ internal static class Native
         if (pid == Environment.ProcessId) return false;
         long style = GetWindowLongPtr(hwnd, -16).ToInt64();
         long exStyle = GetWindowLongPtr(hwnd, -20).ToInt64();
-        // Only ordinary resizable captioned windows; leave fullscreen media, popups and the shell alone.
-        if ((style & 0x00C00000) != 0x00C00000 || (style & 0x00040000) == 0 || (exStyle & 0x80) != 0) return false;
+        // Fullscreen media and tool windows must not be resized into zones.
+        if ((style & 0x00040000) == 0 || (exStyle & 0x80) != 0) return false;
         if (DwmGetCloaked(hwnd, 14, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return false;
         var cls = new StringBuilder(128);
         GetClassName(hwnd, cls, cls.Capacity);
+        // Frameless Electron apps (including Codex) draw their own title bar while
+        // retaining native resize and maximize support. Keep Chromium popups excluded.
+        bool framelessChromium = cls.ToString() == "Chrome_WidgetWin_1" &&
+            (style & 0x00010000) != 0 && (style & 0x80000000) == 0;
+        if ((style & 0x00C00000) != 0x00C00000 && !framelessChromium) return false;
         return cls.ToString() is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd");
     }
     public static PixelRect WindowBounds(nint hwnd) => GetWindowRect(hwnd, out var rect) ? rect.ToRect() : default;

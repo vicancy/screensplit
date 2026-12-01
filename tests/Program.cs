@@ -12,7 +12,7 @@ internal static class TestProgram
         Forms.Application.SetHighDpiMode(Forms.HighDpiMode.PerMonitorV2);
         try
         {
-            if (args.Contains("--test-chromium-window")) return ChromiumTestWindow.Run();
+            if (args.Contains("--test-chromium-window")) return ChromiumTestWindow.Run(args.Contains("--frameless"));
             if (args.Contains("--test-window")) return SelfTests.RunFixture(args.Contains("--wpf"));
             if (args.Length == 0) return SelfTests.Run();
             if (args.Length == 1 && args[0] == "--core") return SelfTests.Run(coreOnly: true);

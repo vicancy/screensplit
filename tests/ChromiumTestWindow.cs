@@ -56,8 +56,10 @@ internal static class ChromiumTestWindow
     [DllImport("user32.dll")] private static extern void PostQuitMessage(int code);
     [DllImport("user32.dll")] private static extern nuint SetTimer(nint hwnd, nuint id, uint delay, nint callback);
     [DllImport("user32.dll")] private static extern bool KillTimer(nint hwnd, nuint id);
+    [DllImport("user32.dll")] private static extern nint MonitorFromRect(ref Native.RECT rect, uint flags);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern nint SetWindowLongPtr(nint hwnd, int index, nint value);
 
-    public static int Run()
+    public static int Run(bool frameless = false)
     {
         var windowClass = new WindowClass
         {
@@ -65,7 +67,9 @@ internal static class ChromiumTestWindow
             Instance = GetModuleHandle(null), Background = 6, ClassName = "Chrome_WidgetWin_1"
         };
         if (RegisterClassEx(ref windowClass) == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
-        var hwnd = CreateWindowEx(0, windowClass.ClassName, "ScreenSplit Chromium-style window verification", 0x00CF0000,
+        // Electron apps such as Codex keep resize/maximize styles but draw their own title bar.
+        uint style = frameless ? 0x00070000u : 0x00CF0000u;
+        var hwnd = CreateWindowEx(0, windowClass.ClassName, "ScreenSplit Chromium-style window verification", style,
             200, 200, 500, 350, 0, 0, windowClass.Instance, 0);
         if (hwnd == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
         Native.SetProp(hwnd, "ScreenSplit.Ignore", 1);
@@ -80,6 +84,11 @@ internal static class ChromiumTestWindow
     }
     private static nint WndProc(nint hwnd, uint message, nint wparam, nint lparam)
     {
+        if (message == 0x8002) // Test-only window-role changes for eligibility checks.
+        {
+            SetWindowLongPtr(hwnd, -16, (nint)(wparam.ToInt64() | 0x10000000)); // Keep visible.
+            return 0;
+        }
         if (message == 0x8001) // Test-only delayed rejection of otherwise successful zone resizes.
         {
             _maximizeBounds = Native.WindowBounds(hwnd);
@@ -102,12 +111,16 @@ internal static class ChromiumTestWindow
             if (_rejectZone && Native.IsZoomed(hwnd)) Native.SetWindowPos(hwnd, 0, r.X, r.Y, r.Width, r.Height, 0x14);
             return 0;
         }
-        if (message == 0x0046 && Native.IsZoomed(hwnd)) // WM_WINDOWPOSCHANGING
+        if (message == 0x0046 && Native.IsZoomed(hwnd) && !Native.IsIconic(hwnd)) // WM_WINDOWPOSCHANGING
         {
             var position = Marshal.PtrToStructure<WindowPosition>(lparam);
             if ((position.Flags & 3) == 0)
             {
-                var monitor = Native.Monitors().FirstOrDefault(m => m.Handle == Native.MonitorFromWindow(hwnd, 2));
+                // During restore the current rectangle can still be the offscreen minimized
+                // position. Negotiate against the destination, not that stale position.
+                var destination = Native.RECT.From(new(position.X, position.Y, position.Width, position.Height));
+                nint monitorHandle = MonitorFromRect(ref destination, 2);
+                var monitor = Native.Monitors().FirstOrDefault(m => m.Handle == monitorHandle);
                 if (monitor is not null)
                 {
                     var outer = Native.WindowBounds(hwnd); var visible = Native.VisibleBounds(hwnd);

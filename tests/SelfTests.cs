@@ -137,6 +137,7 @@ internal static class SelfTests
                 }
             }
             ChromiumRegression(monitors);
+            ChromiumRegression(monitors, frameless: true);
             UiTests();
             OrientationRefreshTests(monitors);
             Log($"PASS: {_passed} checks"); return 0;
@@ -474,18 +475,28 @@ internal static class SelfTests
             Directory.Delete(folder, true);
         }
     }
-    private static void ChromiumRegression(System.Collections.Generic.List<MonitorInfo> monitors)
+    private static void ChromiumRegression(System.Collections.Generic.List<MonitorInfo> monitors, bool frameless = false)
     {
         var monitor = monitors.OrderByDescending(m => m.WorkArea.Width).First();
         var settings = new AppSettings();
         settings.Monitors[monitor.StableId] = new() { Root = LayoutNode.Preset(LayoutPreset.TwoColumns) };
         var zones = LayoutGeometry.Zones(settings.For(monitor).Root, monitor.WorkArea);
-        using var fixture = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--test-chromium-window")
+        using var fixture = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--test-chromium-window" + (frameless ? " --frameless" : ""))
             { UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden })!;
         try
         {
             WaitUntil(() => { fixture.Refresh(); return fixture.MainWindowHandle != 0; }, "Chromium-style fixture startup");
             var hwnd = fixture.MainWindowHandle;
+            Assert(Native.Eligible(hwnd, includeIgnored: true), $"{(frameless ? "Frameless" : "Captioned")} Chromium window is eligible for zoning");
+            if (frameless)
+            {
+                foreach (var (style, role) in new[] { (0x00030000L, "fullscreen"), (0x80070000L, "popup"), (0x00060000L, "non-maximizable") })
+                {
+                    Native.PostMessage(hwnd, 0x8002, (nint)style, 0); Pump(100);
+                    Assert(!Native.Eligible(hwnd, includeIgnored: true), $"Frameless Chromium {role} window is excluded");
+                }
+                Native.PostMessage(hwnd, 0x8002, 0x00070000, 0); Pump(100);
+            }
             var first = zones[0].Bounds;
             Native.SetWindowPos(hwnd, 0, first.X + 100, first.Y + 100, Math.Min(600, first.Width - 150), 400, 0x14);
             Pump(200);
@@ -510,7 +521,8 @@ internal static class SelfTests
             WaitUntil(() => Native.Near(Native.VisibleBounds(hwnd), second), "Chromium-style window selects a different zone after moving");
             Native.ShowWindow(hwnd, Native.SW_MINIMIZE); Pump(150);
             Native.ShowWindow(hwnd, Native.SW_RESTORE);
-            WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), second), "Chromium-style minimize and restore keep zone bounds");
+            WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), second), "Chromium-style minimize and restore keep zone bounds",
+                () => $"expected={second} actual={Native.VisibleBounds(hwnd)} zoomed={Native.IsZoomed(hwnd)} iconic={Native.IsIconic(hwnd)}");
             settings.Enabled = false; manager.Update(settings);
             WaitUntil(() => Native.Near(Native.VisibleBounds(hwnd), monitor.WorkArea), "Chromium-style pause restores full-monitor maximize");
             settings.Enabled = true; manager.Update(settings);
