@@ -23,7 +23,6 @@ public partial class MainWindow : Window
     private LayoutNode? _dragNode;
     private PixelRect _dragBounds;
     private Point _previewOrigin;
-    private double _previewScale;
     private bool _allowClose;
     private string _statusKey = "StatusReady";
     private readonly DispatcherTimer _displayTimer;
@@ -35,6 +34,7 @@ public partial class MainWindow : Window
         _settings = settings; _backend = backend;
         Localization.Current.SetLanguage(settings.Language);
         InitializeComponent();
+        GapSlider.Maximum = LayoutLimits.MaximumGap;
         LanguagePicker.SelectedValue = settings.Language;
         MasterEnabled.IsChecked = settings.Enabled;
         StartOnLogin.IsChecked = StartupRegistration.IsEnabled;
@@ -133,7 +133,6 @@ public partial class MainWindow : Window
         if (_editor.Draft is not { } draft || _editor.Monitor is not { } monitor || Preview.ActualWidth < 10 || Preview.ActualHeight < 10) return;
         var area = monitor.WorkArea;
         double scale = Math.Min(Preview.ActualWidth / area.Width, Preview.ActualHeight / area.Height);
-        _previewScale = scale;
         int width = Math.Max(1, (int)(area.Width * scale)), height = Math.Max(1, (int)(area.Height * scale));
         _previewOrigin = new((Preview.ActualWidth - width) / 2, (Preview.ActualHeight - height) / 2);
         var previewRect = new PixelRect(0, 0, width, height);
@@ -170,9 +169,8 @@ public partial class MainWindow : Window
             Place(handle, bounds.X + (vertical ? cut - 5 : 0), bounds.Y + (vertical ? 0 : cut - 5));
         }
         Merge.IsEnabled = _editor.CanMerge;
-        var selectedBounds = _editor.SelectedId is { } selectedId && physical.TryGetValue(selectedId, out var selectedZone) ? selectedZone.Bounds : default;
-        SplitVertical.IsEnabled = count < 16 && selectedBounds.Width >= 240;
-        SplitHorizontal.IsEnabled = count < 16 && selectedBounds.Height >= 160;
+        SplitVertical.IsEnabled = _editor.CanSplit("vertical");
+        SplitHorizontal.IsEnabled = _editor.CanSplit("horizontal");
         SelectionHint.Text = Localization.Current.Format("SelectionHint", count);
     }
     private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
@@ -187,14 +185,7 @@ public partial class MainWindow : Window
         var point = e.GetPosition(Preview);
         double ratio = _dragNode.Axis == "vertical" ? (point.X - _previewOrigin.X - _dragBounds.X) / _dragBounds.Width :
             (point.Y - _previewOrigin.Y - _dragBounds.Y) / _dragBounds.Height;
-        var first = LayoutGeometry.MinimumSize(_dragNode.First!);
-        var second = LayoutGeometry.MinimumSize(_dragNode.Second!);
-        bool vertical = _dragNode.Axis == "vertical";
-        double span = vertical ? _dragBounds.Width : _dragBounds.Height;
-        double min = Math.Max(0.1, (vertical ? first.Width : first.Height) * _previewScale / span);
-        double max = Math.Min(0.9, 1 - (vertical ? second.Width : second.Height) * _previewScale / span);
-        if (min > max) return;
-        _editor.ResizeDivider(_dragNode.Id, Math.Clamp(ratio, min, max));
+        _editor.ResizeDivider(_dragNode.Id, ratio);
         RefreshAfterEdit();
     }
     private void Preview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) { _dragNode = null; Preview.ReleaseMouseCapture(); }

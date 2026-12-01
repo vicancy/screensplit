@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -47,9 +48,17 @@ internal sealed class LayoutEditorState
         SelectedPreset = preset;
         Revision++;
     }
+    public bool CanSplit(string axis)
+    {
+        if (axis is not ("vertical" or "horizontal") || Monitor is null || SelectedId is null ||
+            Draft?.Root.Find(SelectedId) is not { IsLeaf: true } || ZoneCount >= LayoutLimits.MaximumZones) return false;
+        var bounds = LayoutGeometry.Zones(Draft.Root, Monitor.WorkArea, Draft.Gap).First(z => z.Id == SelectedId).Bounds;
+        return axis == "vertical" ? bounds.Width >= 2 * LayoutLimits.MinimumZoneWidth : bounds.Height >= 2 * LayoutLimits.MinimumZoneHeight;
+    }
     public void SplitSelected(string axis)
     {
-        if (SelectedId is null || Draft?.Root.Find(SelectedId) is not { IsLeaf: true } node) return;
+        if (!CanSplit(axis)) return;
+        var node = Draft!.Root.Find(SelectedId!)!;
         node.Split(axis); SelectedId = node.First!.Id;
         SelectedPreset = null; Revision++;
     }
@@ -62,11 +71,26 @@ internal sealed class LayoutEditorState
     }
     public void ResizeDivider(string id, double ratio)
     {
-        if (Draft?.Root.Find(id) is not { IsLeaf: false } node || node.Ratio == ratio) return;
+        if (!double.IsFinite(ratio) || Monitor is null || Draft?.Root.Find(id) is not { IsLeaf: false } node) return;
+        bool vertical = node.Axis == "vertical";
+        double span = 0;
+        LayoutGeometry.Walk(Draft.Root, Monitor.WorkArea, (_, _) => { }, (branch, bounds, _) =>
+        {
+            if (branch.Id == id) span = vertical ? bounds.Width : bounds.Height;
+        });
+        if (span <= 0) return;
+        var first = LayoutGeometry.MinimumSize(node.First!);
+        var second = LayoutGeometry.MinimumSize(node.Second!);
+        double min = Math.Max(LayoutLimits.MinimumRatio, (vertical ? first.Width : first.Height) / span);
+        double max = Math.Min(LayoutLimits.MaximumRatio, 1 - (vertical ? second.Width : second.Height) / span);
+        if (min > max) return;
+        ratio = Math.Clamp(ratio, min, max);
+        if (node.Ratio == ratio) return;
         node.Ratio = ratio; SelectedPreset = null; Revision++;
     }
     public void SetGap(int gap)
     {
+        gap = Math.Clamp(gap, 0, LayoutLimits.MaximumGap);
         if (Draft is null || Draft.Gap == gap) return;
         Draft.Gap = gap; Revision++;
     }

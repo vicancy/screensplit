@@ -117,7 +117,7 @@
                     </StackPanel>
                     <DockPanel Grid.Row="4" Margin="0,18,0,0">
                         <TextBlock Text="{loc:Loc GapLabel}" VerticalAlignment="Center"/>
-                        <Slider x:Name="GapSlider" Minimum="0" Maximum="48" TickFrequency="2" IsSnapToTickEnabled="True" Width="130" Margin="12,0" VerticalAlignment="Center" ValueChanged="GapChanged"/>
+                        <Slider x:Name="GapSlider" Minimum="0" TickFrequency="2" IsSnapToTickEnabled="True" Width="130" Margin="12,0" VerticalAlignment="Center" ValueChanged="GapChanged"/>
                         <TextBlock x:Name="GapLabel" Text="0 px" VerticalAlignment="Center" FontSize="12" Foreground="#6C7790"/>
                     </DockPanel>
                     <Grid Grid.Row="5" Margin="0,20,0,0">

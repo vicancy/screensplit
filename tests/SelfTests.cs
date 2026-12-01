@@ -50,6 +50,7 @@ internal static class SelfTests
         {
             GeometryTests();
             EditorStateTests();
+            EditorConstraintTests();
             PersistenceTests();
             LayoutValidationTests();
             OrientationCapacityTests();
@@ -272,6 +273,63 @@ internal static class SelfTests
             "a completed save preserves newer edits and includes the inactive orientation snapshot");
         editor.AcceptSaved(editor.CreateSaveSnapshot());
         Assert(!editor.IsDirty, "saving the latest revision clears pending edits");
+    }
+    private static void EditorConstraintTests()
+    {
+        var monitor = new MonitorInfo(1, "DISPLAY1", "editor-limits", "Test display",
+            new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), true);
+        var editor = new LayoutEditorState();
+        editor.SelectMonitor(monitor, new());
+        foreach (string axis in new[] { "vertical", "horizontal", "vertical", "horizontal" })
+            foreach (var leaf in editor.Draft!.Root.Leaves().ToArray())
+            {
+                editor.SelectZone(leaf.Id);
+                editor.SplitSelected(axis);
+            }
+        int revision = editor.Revision;
+        editor.SplitSelected("vertical"); editor.SplitSelected("horizontal");
+        Assert(editor.ZoneCount == 16 && editor.Revision == revision && !editor.CanSplit("vertical") && !editor.CanSplit("horizontal"),
+            "editor stops at 16 zones even when the selected zone has room to split");
+
+        editor.ApplyPreset(LayoutPreset.Whole);
+        editor.SelectMonitor(monitor with { WorkArea = new(0, 0, 240, 160) }, new());
+        editor.SplitSelected("vertical");
+        revision = editor.Revision;
+        editor.SplitSelected("vertical"); editor.SplitSelected("diagonal");
+        Assert(editor.ZoneCount == 2 && editor.Revision == revision && !editor.CanSplit("vertical") && editor.CanSplit("horizontal"),
+            "editor rejects undersized and invalid-axis splits without changing the draft");
+        editor.SplitSelected("horizontal");
+        revision = editor.Revision;
+        editor.SplitSelected("horizontal");
+        Assert(editor.ZoneCount == 3 && editor.Revision == revision && !editor.CanSplit("horizontal"),
+            "horizontal splits also preserve the minimum zone height");
+
+        editor.SelectMonitor(monitor with { WorkArea = new(0, 0, 600, 400) }, new());
+        editor.ApplyPreset(LayoutPreset.TwoColumns);
+        editor.SplitSelected("vertical");
+        var root = editor.Draft!.Root;
+        editor.ResizeDivider(root.Id, -1);
+        Assert(root.Ratio == 0.4 && LayoutGeometry.Zones(root, editor.Monitor!.WorkArea).All(z => z.Bounds.Width >= 120),
+            "divider lower bound accounts for every descendant zone");
+        editor.ResizeDivider(root.Id, 2);
+        Assert(root.Ratio == 0.8 && LayoutGeometry.Zones(root, editor.Monitor!.WorkArea).All(z => z.Bounds.Width >= 120),
+            "divider upper bound leaves enough space for its other subtree");
+        editor.ResizeDivider(root.First!.Id, 0);
+        Assert(root.First.Ratio == 0.25, "nested divider limits use the subtree's physical span");
+        editor.SelectMonitor(monitor with { WorkArea = new(0, 0, 240, 160) }, new());
+        revision = editor.Revision;
+        editor.ResizeDivider(root.Id, 0.5); editor.ResizeDivider(root.Id, double.NaN);
+        Assert(root.Ratio == 0.8 && editor.Revision == revision,
+            "an infeasible display size or non-finite ratio does not corrupt a divider");
+        editor.SelectMonitor(monitor, new());
+        editor.ApplyPreset(LayoutPreset.TwoRows);
+        editor.ResizeDivider(editor.Draft.Root.Id, 0);
+        Assert(editor.Draft.Root.Ratio == 0.1, "divider ratios retain the model limit on larger displays");
+        editor.SetGap(100);
+        Assert(editor.Draft.Gap == 48, "editor caps a requested gap before saving");
+        editor.SetGap(-1);
+        Assert(editor.Draft.Gap == 0, "editor does not retain a negative gap");
+        new AppSettings().WithLayouts(editor.CreateSaveSnapshot().Layouts).Validate();
     }
     private static void LayoutValidationTests()
     {
@@ -519,10 +577,13 @@ internal static class SelfTests
             Pump(200);
             Native.ShowWindow(hwnd, Native.SW_MAXIMIZE);
             WaitUntil(() => Native.Near(Native.VisibleBounds(hwnd), second), "Chromium-style window selects a different zone after moving");
-            Native.ShowWindow(hwnd, Native.SW_MINIMIZE); Pump(150);
-            Native.ShowWindow(hwnd, Native.SW_RESTORE);
-            WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), second), "Chromium-style minimize and restore keep zone bounds",
-                () => $"expected={second} actual={Native.VisibleBounds(hwnd)} zoomed={Native.IsZoomed(hwnd)} iconic={Native.IsIconic(hwnd)}");
+            for (int cycle = 1; cycle <= 5; cycle++)
+            {
+                Native.ShowWindow(hwnd, Native.SW_MINIMIZE); Pump(150);
+                Native.ShowWindow(hwnd, Native.SW_RESTORE);
+                WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), second), $"Chromium-style minimize and restore {cycle} keeps zone bounds",
+                    () => $"expected={second} actual={Native.VisibleBounds(hwnd)} zoomed={Native.IsZoomed(hwnd)} iconic={Native.IsIconic(hwnd)}");
+            }
             settings.Enabled = false; manager.Update(settings);
             WaitUntil(() => Native.Near(Native.VisibleBounds(hwnd), monitor.WorkArea), "Chromium-style pause restores full-monitor maximize");
             settings.Enabled = true; manager.Update(settings);
@@ -585,14 +646,8 @@ internal static class SelfTests
             var store = new SettingsStore(Path.Combine(folder, "settings.json"));
             var service = new SettingsService(new(), store, _ => { });
             string name = "ScreenSplit-test-" + Guid.NewGuid().ToString("N");
-            using var server = new HostServer(new SynchronizationContext(), async request => request.Command switch
-            {
-                "status" or "shutdown" => new(true, service.Current.Clone()),
-                "enabled" => new(true, await service.SetEnabledAsync(request.Enabled)),
-                "language" => new(true, await service.SetLanguageAsync(request.Language!)),
-                "layouts" => new(true, await service.SaveLayoutsAsync(request.Layouts!)),
-                _ => new(false, Error: "Unknown request")
-            }, name);
+            var requests = new HostRequestHandler(service);
+            using var server = new HostServer(new SynchronizationContext(), requests.HandleAsync, name);
             var client = new HostConnection(name, startIfMissing: false);
             Assert(client.GetSettingsAsync().GetAwaiter().GetResult().Enabled, "background status across named pipe");
             client.SetEnabledAsync(false).GetAwaiter().GetResult();
@@ -608,12 +663,12 @@ internal static class SelfTests
             catch (IOException) { languageRejected = true; }
             Assert(languageRejected && File.ReadAllText(store.FilePath) == validLanguageSettings, "unsupported language cannot corrupt saved configuration");
             string before = File.ReadAllText(store.FilePath);
-            var legacyReply = SendUnnegotiatedAsync(name, JsonSerializer.Serialize(new
+            var legacyReply = SendRawRequestAsync(name, JsonSerializer.Serialize(new
             {
                 Command = "layouts",
                 Layouts = new Dictionary<string, MonitorLayout> { ["legacy-client"] = new() }
             })).GetAwaiter().GetResult();
-            Assert(!legacyReply.Success && File.ReadAllText(store.FilePath) == before &&
+            Assert(legacyReply is { Success: false } && File.ReadAllText(store.FilePath) == before &&
                 !service.Current.Monitors.ContainsKey("legacy-client"),
                 "legacy editors cannot change settings without a compatible handshake");
             edits["test-display"].Gap = -1;
@@ -622,6 +677,23 @@ internal static class SelfTests
             catch (IOException) { rejected = true; }
             Assert(rejected && before == File.ReadAllText(store.FilePath), "invalid IPC settings cannot overwrite saved configuration");
             Assert(client.GetSettingsAsync().GetAwaiter().GetResult().Monitors["test-display"].Gap == 8, "background survives rejected edit");
+            foreach (var (label, payload, negotiate) in new[]
+            {
+                ("null handshake", "null", false),
+                ("oversized request", new string(' ', 128 * 1024), true)
+            })
+            {
+                var response = SendRawRequestAsync(name, payload, negotiate).GetAwaiter().GetResult();
+                Assert(response is null && client.GetSettingsAsync().GetAwaiter().GetResult().Monitors["test-display"].Gap == 8 &&
+                    File.ReadAllText(store.FilePath) == before, $"background survives {label} without changing settings");
+            }
+            foreach (string command in new[] { "unknown", "layouts", "language" })
+            {
+                var request = new HostRequest(command, ProtocolVersion: HostProtocol.Version);
+                var response = SendRawRequestAsync(name, JsonSerializer.Serialize(request), negotiate: true).GetAwaiter().GetResult();
+                Assert(response is { Success: false } && File.ReadAllText(store.FilePath) == before,
+                    $"production handler rejects unsupported or incomplete {command} requests");
+            }
             bool shutdown = false;
             server.ShutdownRequested += () => Volatile.Write(ref shutdown, true);
             client.ShutdownAsync().GetAwaiter().GetResult();
@@ -629,15 +701,26 @@ internal static class SelfTests
         }
         finally { Directory.Delete(folder, true); }
     }
-    private static async Task<HostResponse> SendUnnegotiatedAsync(string name, string request)
+    private static async Task<HostResponse?> SendRawRequestAsync(string name, string request, bool negotiate = false)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         using var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         await pipe.ConnectAsync(timeout.Token);
-        using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-        await writer.WriteLineAsync(request.AsMemory(), timeout.Token);
-        return JsonSerializer.Deserialize<HostResponse>((await reader.ReadLineAsync(timeout.Token))!)!;
+        if (negotiate)
+        {
+            var hello = new HostRequest("hello", ProtocolVersion: HostProtocol.Version);
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(hello) + "\n"), timeout.Token);
+            var response = JsonSerializer.Deserialize<HostResponse>((await reader.ReadLineAsync(timeout.Token))!);
+            if (response is not { Success: true }) throw new InvalidOperationException("Test handshake failed.");
+        }
+        try
+        {
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(request + "\n"), timeout.Token);
+            string? line = await reader.ReadLineAsync(timeout.Token);
+            return line is null ? null : JsonSerializer.Deserialize<HostResponse>(line);
+        }
+        catch (IOException) { return null; } // A malformed request may be disconnected before its write finishes.
     }
     private static void ProtocolCompatibilityTests()
     {

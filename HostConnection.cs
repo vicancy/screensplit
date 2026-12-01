@@ -20,6 +20,20 @@ internal sealed record HostRequest(string Command, bool Enabled = false, Diction
     string? Language = null, int ProtocolVersion = 0);
 internal sealed record HostResponse(bool Success, AppSettings? Settings = null, string? Error = null, int ProtocolVersion = 0);
 
+internal sealed class HostRequestHandler
+{
+    private readonly SettingsService _settings;
+    public HostRequestHandler(SettingsService settings) => _settings = settings;
+    public async Task<HostResponse> HandleAsync(HostRequest request) => request.Command switch
+    {
+        "status" or "shutdown" => new(true, _settings.Current.Clone()),
+        "enabled" => new(true, await _settings.SetEnabledAsync(request.Enabled)),
+        "language" when request.Language is not null => new(true, await _settings.SetLanguageAsync(request.Language)),
+        "layouts" when request.Layouts is not null => new(true, await _settings.SaveLayoutsAsync(request.Layouts)),
+        _ => new(false, Error: Localization.Current["ErrorUnsupportedCommand"])
+    };
+}
+
 internal sealed class HostConnection : ISettingsBackend
 {
     private readonly string _pipeName;
@@ -112,7 +126,7 @@ internal sealed class HostServer : IDisposable
                 if (request.Command == "shutdown" && response.Success) _context.Post(_ => ShutdownRequested?.Invoke(), null);
             }
             catch (OperationCanceledException) when (_stop.IsCancellationRequested) { break; }
-            catch (Exception ex) when (ex is IOException or OperationCanceledException or JsonException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or OperationCanceledException or JsonException)
             {
                 if (!_stop.IsCancellationRequested) CrashLog.Write("ipc", ex);
             }

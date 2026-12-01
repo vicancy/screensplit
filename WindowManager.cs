@@ -14,6 +14,7 @@ public sealed class WindowManager : IDisposable
     private readonly List<nint> _hooks = new();
     private readonly HashSet<nint> _pending = new();
     private readonly HashSet<nint> _destroyed = new();
+    private readonly HashSet<nint> _restored = new();
     private readonly object _pendingLock = new();
     private readonly Dictionary<nint, Assignment> _managed = new();
     private readonly Timer _timer;
@@ -62,15 +63,19 @@ public sealed class WindowManager : IDisposable
         if (_disposed || hwnd == 0 || idObject != 0 || idChild != 0) return;
         // Coalesce before posting to the UI thread; one callback per notification can
         // otherwise create an unbounded queue during a window-event storm.
-        QueueWindow(hwnd, kind == Native.EVENT_OBJECT_DESTROY);
+        QueueWindow(hwnd, kind);
     }
-    private void QueueWindow(nint hwnd, bool destroyed = false)
+    private void QueueWindow(nint hwnd, uint kind = 0)
     {
         lock (_pendingLock)
         {
             if (_disposed) return;
-            if (destroyed) { _destroyed.Add(hwnd); _pending.Remove(hwnd); }
-            else _pending.Add(hwnd);
+            if (kind == Native.EVENT_OBJECT_DESTROY) { _destroyed.Add(hwnd); _pending.Remove(hwnd); _restored.Remove(hwnd); }
+            else
+            {
+                _pending.Add(hwnd);
+                if (kind == Native.EVENT_SYSTEM_MINIMIZEEND) _restored.Add(hwnd);
+            }
             if (_flushScheduled) return;
             _flushScheduled = true;
             _timer.Change(40, Timeout.Infinite);
@@ -103,15 +108,19 @@ public sealed class WindowManager : IDisposable
     }
     private void Flush()
     {
-        nint[] windows, destroyed;
+        nint[] windows, destroyed, restored;
         lock (_pendingLock)
         {
             if (_disposed) return;
             _flushScheduled = false;
             windows = _pending.ToArray(); _pending.Clear();
             destroyed = _destroyed.ToArray(); _destroyed.Clear();
+            restored = _restored.ToArray(); _restored.Clear();
         }
         foreach (nint hwnd in destroyed) _managed.Remove(hwnd);
+        // A new restore gets its own resize budget; location changes alone must not renew it.
+        foreach (nint hwnd in restored)
+            if (_managed.TryGetValue(hwnd, out var assignment)) assignment.Attempts = 0;
         if (!_settings.Enabled || _disposed) return;
         foreach (nint hwnd in windows) ProcessWindow(hwnd);
     }
@@ -176,7 +185,7 @@ public sealed class WindowManager : IDisposable
             if (_disposed) return;
             _disposed = true;
             _timer.Dispose();
-            _pending.Clear(); _destroyed.Clear();
+            _pending.Clear(); _destroyed.Clear(); _restored.Clear();
         }
         foreach (var hook in _hooks) Native.UnhookWinEvent(hook);
         _hooks.Clear();

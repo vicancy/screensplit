@@ -22,6 +22,13 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 
 public enum LayoutPreset { Whole, TwoColumns, TwoRows, WideLeft, ThreeColumns, ThreeRows, Grid }
 
+internal static class LayoutLimits
+{
+    public const int MaximumZones = 16, MaximumGap = 48;
+    public const int MinimumZoneWidth = 120, MinimumZoneHeight = 80;
+    public const double MinimumRatio = 0.1, MaximumRatio = 0.9;
+}
+
 public sealed class LayoutNode
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -68,7 +75,7 @@ public sealed class LayoutNode
         if (!ids.Add(Id)) throw new InvalidDataException(Localization.Current["ErrorInvalidZones"]);
         if (First is null && Second is null) return;
         if (First is null || Second is null || Axis is not ("vertical" or "horizontal") ||
-            !double.IsFinite(Ratio) || Ratio < 0.1 || Ratio > 0.9)
+            !double.IsFinite(Ratio) || Ratio < LayoutLimits.MinimumRatio || Ratio > LayoutLimits.MaximumRatio)
             throw new InvalidDataException(Localization.Current["ErrorInvalidRatio"]);
         First.Validate(ids, depth + 1); Second.Validate(ids, depth + 1);
     }
@@ -79,7 +86,7 @@ public static class LayoutGeometry
 {
     public static (int Width, int Height) MinimumSize(LayoutNode node)
     {
-        if (node.IsLeaf) return (120, 80);
+        if (node.IsLeaf) return (LayoutLimits.MinimumZoneWidth, LayoutLimits.MinimumZoneHeight);
         var first = MinimumSize(node.First!); var second = MinimumSize(node.Second!);
         return node.Axis == "vertical" ? (first.Width + second.Width, Math.Max(first.Height, second.Height)) :
             (Math.Max(first.Width, second.Width), first.Height + second.Height);
@@ -164,12 +171,12 @@ public sealed class AppSettings
         foreach (var (key, layout) in Monitors)
         {
             var identity = MonitorLayoutKey.Parse(key);
-            if (string.IsNullOrWhiteSpace(identity.MonitorId) || identity.MonitorId.Length > 512 || layout?.Root is null || layout.Gap is < 0 or > 48)
+            if (string.IsNullOrWhiteSpace(identity.MonitorId) || identity.MonitorId.Length > 512 || layout?.Root is null || layout.Gap is < 0 or > LayoutLimits.MaximumGap)
                 throw new InvalidDataException(Localization.Current["ErrorInvalidLayout"]);
             monitorIds.Add(identity.MonitorId);
             if (monitorIds.Count > 128) throw new InvalidDataException(Localization.Current["ErrorInvalidMonitors"]);
             layout.Root.Validate();
-            if (layout.Root.Leaves().Count() > 16)
+            if (layout.Root.Leaves().Count() > LayoutLimits.MaximumZones)
                 throw new InvalidDataException(Localization.Current["ErrorInvalidZones"]);
         }
     }

@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using Forms = System.Windows.Forms;
 
 namespace ScreenSplit;
@@ -58,19 +57,12 @@ internal sealed class BackgroundHost : Forms.ApplicationContext
         _settings.Changed += UpdateTray;
         _manager.Notice += ShowNotice;
         _displayWindow = new DisplayWindow(_manager.RefreshDisplays, ExitThread);
-        _server = new HostServer(context, HandleRequest);
+        var requests = new HostRequestHandler(_settings);
+        _server = new HostServer(context, requests.HandleAsync);
         _server.ShutdownRequested += ExitThread;
         UpdateTray();
         if (warning is not null) ShowNotice(warning);
     }
-    private async Task<HostResponse> HandleRequest(HostRequest request) => request.Command switch
-    {
-        "status" or "shutdown" => new(true, _settings.Current.Clone()),
-        "enabled" => new(true, await _settings.SetEnabledAsync(request.Enabled)),
-        "language" when request.Language is not null => new(true, await _settings.SetLanguageAsync(request.Language)),
-        "layouts" when request.Layouts is not null => new(true, await _settings.SaveLayoutsAsync(request.Layouts)),
-        _ => new(false, Error: Localization.Current["ErrorUnsupportedCommand"])
-    };
     private void UpdateTray()
     {
         Localization.Current.SetLanguage(_settings.Current.Language);
