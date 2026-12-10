@@ -66,6 +66,7 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] public static extern bool IsZoomed(nint hwnd);
     [DllImport("user32.dll")] public static extern bool IsIconic(nint hwnd);
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] public static extern nint GetAncestor(nint hwnd, uint flags);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLongPtr(nint hwnd, int index);
@@ -163,6 +164,19 @@ internal static class Native
         placement.maxPosition = new POINT { X = -1, Y = -1 };
         placement.flags |= 4; // WPF_ASYNCWINDOWPLACEMENT: a hung target must not block the tray.
         SetWindowPlacement(hwnd, ref placement);
+    }
+    public static bool RestoreForResize(nint hwnd, PixelRect bounds, MonitorInfo monitor)
+    {
+        var placement = new WINDOWPLACEMENT { length = (uint)Marshal.SizeOf<WINDOWPLACEMENT>() };
+        if (!GetWindowPlacement(hwnd, ref placement)) return false;
+        // Restore directly into the zone instead of briefly jumping to the old normal size.
+        if ((GetWindowLongPtr(hwnd, -20).ToInt64() & 0x80) == 0)
+            bounds = bounds with { X = bounds.X - monitor.WorkArea.X + monitor.Bounds.X,
+                Y = bounds.Y - monitor.WorkArea.Y + monitor.Bounds.Y };
+        placement.normalPosition = RECT.From(bounds);
+        placement.showCmd = 1; // SW_SHOWNORMAL
+        placement.flags = 4; // WPF_ASYNCWINDOWPLACEMENT
+        return SetWindowPlacement(hwnd, ref placement);
     }
     public static bool Near(PixelRect a, PixelRect b, int tolerance = 2) => Math.Abs(a.X - b.X) <= tolerance &&
         Math.Abs(a.Y - b.Y) <= tolerance && Math.Abs(a.Width - b.Width) <= tolerance && Math.Abs(a.Height - b.Height) <= tolerance;

@@ -42,6 +42,7 @@ You can switch displays or orientations while editing without losing your drafts
 
 ## Everyday controls
 
+- **Adjust a zoned window:** drag an edge or corner to make it wider or taller. It keeps your new size; maximize it again to fill a zone.
 - **Make a browser page fullscreen:** press **F11** to fill the whole display, then press **F11** again to exit fullscreen. This uses the browser's fullscreen mode instead of zone maximize.
 - **Keep it running:** closing the settings window leaves ScreenSplit active in the system tray.
 - **Pause or exit:** right-click the tray icon to pause zoning, reopen settings, or exit ScreenSplit. Pausing or exiting returns managed windows to normal full-display maximize.

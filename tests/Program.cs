@@ -16,7 +16,8 @@ internal static class TestProgram
             if (args.Contains("--test-window")) return SelfTests.RunFixture(args.Contains("--wpf"));
             if (args.Length == 0) return SelfTests.Run();
             if (args.Length == 1 && args[0] == "--core") return SelfTests.Run(coreOnly: true);
-            Console.Error.WriteLine("Usage: ScreenSplit.Tests.exe [--core]");
+            if (args.Length == 1 && args[0] == "--pointer-resize") return SelfTests.Run(pointerResize: true);
+            Console.Error.WriteLine("Usage: ScreenSplit.Tests.exe [--core | --pointer-resize (requires an idle desktop)]");
             return 2;
         }
         catch (Exception ex)

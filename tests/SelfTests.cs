@@ -42,7 +42,7 @@ internal static class SelfTests
         Forms.Application.Run(form);
         return 0;
     }
-    public static int Run(bool coreOnly = false)
+    public static int Run(bool coreOnly = false, bool pointerResize = false)
     {
         string path = Path.Combine(AppContext.BaseDirectory, "self-test.log");
         using var log = new StreamWriter(path, false) { AutoFlush = true }; _log = log;
@@ -62,6 +62,9 @@ internal static class SelfTests
             var monitors = Native.Monitors();
             Assert(monitors.Count > 0, "Detect physical monitors");
             foreach (var monitor in monitors) Log($"MONITOR {monitor.DeviceName}: bounds={monitor.Bounds}, work={monitor.WorkArea}");
+            foreach (string arguments in new[] { "--test-window", "--test-window --wpf",
+                         "--test-chromium-window", "--test-chromium-window --frameless" })
+                ResizeRegression(monitors, arguments, pointerResize);
             var settings = new AppSettings();
             foreach (var m in monitors) settings.Monitors[m.StableId] = new() { Root = LayoutNode.Preset(m.IsPortrait ? LayoutPreset.TwoRows : LayoutPreset.TwoColumns) };
             // Test the hook across process boundaries, using both common desktop window frameworks.
@@ -601,6 +604,100 @@ internal static class SelfTests
         }
         finally
         {
+            fixture.Refresh();
+            if (!fixture.HasExited) { fixture.CloseMainWindow(); if (!fixture.WaitForExit(2000)) fixture.Kill(); }
+        }
+    }
+    private static void ResizeRegression(List<MonitorInfo> monitors, string arguments, bool pointerResize)
+    {
+        var settings = new AppSettings();
+        using var fixture = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, arguments)
+            { UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden })!;
+        using var manager = new WindowManager(settings, new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher),
+            (uint)fixture.Id, resizeButtonDown: pointerResize ? null : () => false);
+        ResizeTestInput.GetCursorPos(out var cursor);
+        bool buttonDown = false, movedCursor = false;
+        try
+        {
+            WaitUntil(() => { fixture.Refresh(); return fixture.MainWindowHandle != 0; }, "resize fixture startup " + arguments);
+            nint hwnd = fixture.MainWindowHandle;
+            foreach (var preset in new[] { LayoutPreset.TwoColumns, LayoutPreset.TwoRows, LayoutPreset.Grid })
+            {
+                var monitor = preset == LayoutPreset.Grid ? monitors.OrderBy(m => m.WorkArea.Y).First() :
+                    monitors.OrderByDescending(m => m.WorkArea.Width).First();
+                Native.ShowWindow(hwnd, Native.SW_RESTORE); Pump(150);
+                settings.Monitors[monitor.StableId] = new() { Root = LayoutNode.Preset(preset) };
+                manager.Update(settings);
+                var zone = LayoutGeometry.Zones(settings.For(monitor).Root, monitor.WorkArea)[0].Bounds;
+                var normal = new PixelRect(zone.X + 40, zone.Y + 40, Math.Min(400, zone.Width - 80), Math.Min(300, zone.Height - 80));
+                Native.SetWindowPos(hwnd, 0, normal.X, normal.Y, normal.Width, normal.Height, 0x14);
+                if (pointerResize) Assert(ResizeTestInput.SetForegroundWindow(hwnd), "pointer tests require foreground access to the fixture");
+                Pump(150);
+                // Crossing displays can asynchronously reapply the framework's old size for DPI.
+                Native.FitVisibleBounds(hwnd, normal);
+                WaitUntil(() => Native.Near(Native.VisibleBounds(hwnd), normal), "fixture settles inside the target zone after a display change");
+                var restoreAnchor = Native.NormalBounds(hwnd, monitor);
+                Native.ShowWindow(hwnd, Native.SW_MAXIMIZE);
+                bool width = preset != LayoutPreset.TwoRows, height = preset != LayoutPreset.TwoColumns;
+                var point = new Native.POINT { X = width ? zone.Right - 1 : zone.X + zone.Width / 2,
+                    Y = height ? zone.Bottom - 1 : zone.Y + zone.Height / 2 };
+                WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), zone) &&
+                    ResizeTestInput.BorderFor(hwnd) != 0,
+                    "zone exposes resize edge " + preset + " " + arguments,
+                    () => $"bounds={Native.VisibleBounds(hwnd)} border={ResizeTestInput.BorderFor(hwnd)} anchor={restoreAnchor}");
+                nint border = ResizeTestInput.BorderFor(hwnd);
+                Assert(!ResizeTestInput.Contains(border, zone.Width / 2, zone.Height / 2) &&
+                    ResizeTestInput.Contains(border, point.X - zone.X, point.Y - zone.Y), "resize border catches edges and leaves content accessible");
+                nint packedPoint = (nint)((point.X & 0xffff) | (point.Y << 16));
+                int hit = (int)ResizeTestInput.SendMessage(border, 0x0084, 0, packedPoint);
+                Assert(hit == (width ? height ? 17 : 11 : 15), "resize edge selects the correct native direction");
+                if (pointerResize)
+                {
+                    Assert(ResizeTestInput.GetForegroundWindow() == hwnd && ResizeTestInput.WindowFromPoint(point) == border,
+                        "pointer tests require an uncovered foreground fixture");
+                    ResizeTestInput.SetCursorPos(point.X, point.Y); movedCursor = true; Pump(100);
+                    ResizeTestInput.GetCursorPos(out var positioned);
+                    Assert(positioned.X == point.X && positioned.Y == point.Y, "test pointer reaches the resize edge without interference");
+                    ResizeTestInput.Button(true); buttonDown = true;
+                }
+                else
+                {
+                    ResizeTestInput.SendMessage(border, 0x00A1, hit, packedPoint);
+                }
+                WaitUntil(() => !Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), zone),
+                    "edge press restores at the current zone size",
+                    () => $"actual={Native.VisibleBounds(hwnd)} zoomed={Native.IsZoomed(hwnd)} pointer={Forms.Cursor.Position} expectedPointer={point.X},{point.Y}");
+                Assert(ResizeTestInput.BorderFor(hwnd) == 0, "restored window uses its own resize borders");
+                Pump(150);
+                var beforeDrag = Native.VisibleBounds(hwnd);
+                ResizeTestInput.GetCursorPos(out var beforePointer);
+                if (pointerResize) ResizeTestInput.SetCursorPos(point.X + (width ? 90 : 0), point.Y + (height ? 90 : 0));
+                else Native.FitVisibleBounds(hwnd, zone with { Width = zone.Width + (width ? 90 : 0), Height = zone.Height + (height ? 90 : 0) });
+                Pump(200);
+                if (buttonDown) { ResizeTestInput.Button(false); buttonDown = false; }
+                Pump(200);
+                var resized = Native.VisibleBounds(hwnd);
+                ResizeTestInput.GetCursorPos(out var afterPointer);
+                Assert((!width || resized.Width >= zone.Width + 70) && (!height || resized.Height >= zone.Height + 70),
+                    $"{(pointerResize ? "drag" : "resize")} grows {preset} window beyond zone: {zone} -> {resized}; start={beforeDrag}, pointer={beforePointer.X},{beforePointer.Y} -> {afterPointer.X},{afterPointer.Y}");
+                Assert(Math.Abs(resized.X - zone.X) <= 2 && Math.Abs(resized.Y - zone.Y) <= 2,
+                    "resize keeps the opposite corner anchored");
+                Pump(500);
+                Assert(!Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), resized), "released resize does not snap back");
+                Native.ShowWindow(hwnd, Native.SW_MINIMIZE); Pump(150);
+                Native.ShowWindow(hwnd, Native.SW_RESTORE);
+                WaitUntil(() => !Native.IsIconic(hwnd) && Native.Near(Native.VisibleBounds(hwnd), resized), "minimize preserves manual size");
+                manager.RefreshDisplays(); Pump(150);
+                Assert(Native.Near(Native.VisibleBounds(hwnd), resized), "display refresh preserves manual size");
+                Native.ShowWindow(hwnd, Native.SW_MAXIMIZE);
+                WaitUntil(() => Native.IsZoomed(hwnd) && Native.Near(Native.VisibleBounds(hwnd), zone), "maximize after resizing fills zone again");
+            }
+        }
+        finally
+        {
+            if (buttonDown) ResizeTestInput.Button(false);
+            if (movedCursor) ResizeTestInput.SetCursorPos(cursor.X, cursor.Y);
+            manager.Dispose();
             fixture.Refresh();
             if (!fixture.HasExited) { fixture.CloseMainWindow(); if (!fixture.WaitForExit(2000)) fixture.Kill(); }
         }

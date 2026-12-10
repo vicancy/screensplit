@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace ScreenSplit;
 
@@ -24,18 +25,23 @@ public sealed class WindowManager : IDisposable
     private volatile bool _disposed;
     private readonly uint _targetProcessId;
     private readonly Func<List<MonitorInfo>> _readMonitors;
+    private readonly Func<bool> _resizeButtonDown;
+    private nint _resizing;
+    private int _resizeGeneration;
     private sealed record Assignment(string MonitorId, string ZoneId, uint ProcessId)
     {
         public PixelRect LastTarget { get; set; }
         public int Attempts { get; set; }
+        public ResizeBorder? Border { get; set; }
     }
     public event Action<string>? Notice;
     public IReadOnlyList<MonitorInfo> Monitors => _monitors;
 
     public WindowManager(AppSettings settings, SynchronizationContext context, uint targetProcessId = 0,
-        Func<List<MonitorInfo>>? readMonitors = null)
+        Func<List<MonitorInfo>>? readMonitors = null, Func<bool>? resizeButtonDown = null)
     {
         _readMonitors = readMonitors ?? Native.Monitors;
+        _resizeButtonDown = resizeButtonDown ?? (() => Native.GetAsyncKeyState(1) < 0);
         _settings = settings; _context = context; _monitors = _readMonitors(); _targetProcessId = targetProcessId;
         _callback = OnEvent;
         _timer = new Timer(_ =>
@@ -117,19 +123,21 @@ public sealed class WindowManager : IDisposable
             destroyed = _destroyed.ToArray(); _destroyed.Clear();
             restored = _restored.ToArray(); _restored.Clear();
         }
-        foreach (nint hwnd in destroyed) _managed.Remove(hwnd);
+        foreach (nint hwnd in destroyed) RemoveAssignment(hwnd);
         // A new restore gets its own resize budget; location changes alone must not renew it.
         foreach (nint hwnd in restored)
             if (_managed.TryGetValue(hwnd, out var assignment)) assignment.Attempts = 0;
         if (!_settings.Enabled || _disposed) return;
         foreach (nint hwnd in windows) ProcessWindow(hwnd);
+        UpdateResizeBorders();
     }
     private void ProcessWindow(nint hwnd)
     {
-        if (!Native.IsWindow(hwnd)) { _managed.Remove(hwnd); return; }
+        if (hwnd == _resizing) return;
+        if (!Native.IsWindow(hwnd)) { RemoveAssignment(hwnd); return; }
         // A minimized maximized window retains its assignment for the next restore.
         if (Native.IsIconic(hwnd)) return;
-        if (!Native.IsZoomed(hwnd)) { _managed.Remove(hwnd); return; }
+        if (!Native.IsZoomed(hwnd)) { RemoveAssignment(hwnd); return; }
         // Explicit process-scoped verification can manage its fixtures while the regular host ignores them.
         if (!Native.Eligible(hwnd, includeIgnored: _targetProcessId != 0)) return;
         var monitor = _monitors.FirstOrDefault(m => m.Handle == Native.MonitorFromWindow(hwnd, 2));
@@ -144,14 +152,15 @@ public sealed class WindowManager : IDisposable
             var anchor = Native.NormalBounds(hwnd, monitor);
             if (anchor.Overlap(monitor.WorkArea) == 0) anchor = monitor.WorkArea;
             var picked = LayoutGeometry.Pick(zones, anchor);
+            assigned?.Border?.Dispose();
             assigned = new(monitor.StableId, picked.Id, pid);
             _managed[hwnd] = assigned;
         }
         var target = zones.First(z => z.Id == assigned.ZoneId).Bounds;
         // A briefly successful resize must not renew the budget: some applications
         // asynchronously undo it, creating a permanent resize / redraw loop.
-        if (Native.Near(Native.VisibleBounds(hwnd), target)) return;
         if (assigned.LastTarget != target) { assigned.LastTarget = target; assigned.Attempts = 0; }
+        if (Native.Near(Native.VisibleBounds(hwnd), target)) return;
         // Respect applications with a larger minimum size or custom resize rules; avoid an event loop.
         if (assigned.Attempts >= 3) return;
         assigned.Attempts++;
@@ -165,6 +174,8 @@ public sealed class WindowManager : IDisposable
     }
     private void ReleaseWindows()
     {
+        _resizeGeneration++; _resizing = 0;
+        foreach (var assignment in _managed.Values) assignment.Border?.Dispose();
         var monitors = _readMonitors();
         foreach (var (hwnd, assignment) in _managed)
         {
@@ -177,6 +188,65 @@ public sealed class WindowManager : IDisposable
             if (monitor is not null) Native.FitVisibleBounds(hwnd, monitor.WorkArea);
         }
         _managed.Clear();
+    }
+    private void RemoveAssignment(nint hwnd)
+    {
+        if (_managed.Remove(hwnd, out var assignment)) assignment.Border?.Dispose();
+    }
+    private void UpdateResizeBorders()
+    {
+        foreach (var (hwnd, assignment) in _managed)
+        {
+            bool available = hwnd != _resizing && Native.IsZoomed(hwnd) && !Native.IsIconic(hwnd) &&
+                Native.Eligible(hwnd, includeIgnored: _targetProcessId != 0) &&
+                Native.Near(Native.VisibleBounds(hwnd), assignment.LastTarget);
+            if (!available) { assignment.Border?.Dispose(); assignment.Border = null; continue; }
+            try
+            {
+                assignment.Border ??= new ResizeBorder(hwnd,
+                    (hit, point) => _context.Post(_ => BeginResize(hwnd, hit, point), null));
+                assignment.Border.Update(Native.VisibleBounds(hwnd));
+            }
+            catch (Win32Exception)
+            {
+                // The owner may close while its border is being created.
+                assignment.Border?.Dispose(); assignment.Border = null;
+                Notice?.Invoke(Localization.Current["NoticeAccessDenied"]);
+            }
+        }
+    }
+    private async void BeginResize(nint hwnd, int hit, nint point)
+    {
+        if (_disposed || !_managed.TryGetValue(hwnd, out var assignment) || !Native.IsZoomed(hwnd)) return;
+        var monitor = _monitors.FirstOrDefault(m => m.Handle == Native.MonitorFromWindow(hwnd, 2));
+        if (monitor is null) return;
+        var bounds = Native.VisibleBounds(hwnd);
+        int generation = ++_resizeGeneration;
+        _resizing = hwnd;
+        assignment.Border?.Dispose(); assignment.Border = null;
+        bool Current()
+        {
+            Native.GetWindowThreadProcessId(hwnd, out uint pid);
+            return !_disposed && generation == _resizeGeneration && pid == assignment.ProcessId;
+        }
+        try
+        {
+            if (!Native.RestoreForResize(hwnd, bounds, monitor)) return;
+            // The target can run on another UI thread or be unresponsive. Never block the host.
+            for (int i = 0; i < 50 && Current() && Native.IsZoomed(hwnd); i++) await Task.Delay(10);
+            if (!Current() || Native.IsZoomed(hwnd) || Native.IsIconic(hwnd)) return;
+            RemoveAssignment(hwnd);
+            // Restoring changes the invisible DWM frame, so fit using the restored borders.
+            if (!Native.FitVisibleBounds(hwnd, bounds)) return;
+            for (int i = 0; i < 50 && Current() && !Native.Near(Native.VisibleBounds(hwnd), bounds); i++) await Task.Delay(10);
+            if (!Current() || !Native.Near(Native.VisibleBounds(hwnd), bounds) || !_resizeButtonDown()) return;
+            int edge = hit switch { 10 => 1, 11 => 2, 12 => 3, 13 => 4, 14 => 5, 15 => 6, 16 => 7, _ => 8 };
+            Native.PostMessage(hwnd, 0x0112, 0xF000 | edge, point); // SC_SIZE: native resizing respects app minimum sizes.
+        }
+        finally
+        {
+            if (generation == _resizeGeneration) { _resizing = 0; QueueWindow(hwnd); }
+        }
     }
     public void Dispose()
     {
